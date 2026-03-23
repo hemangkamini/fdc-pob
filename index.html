@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a4731">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FDC POB">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>FDC POB Analyzer</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: #0d1117; color: #e6edf3; min-height: 100vh; }
+
+.header {
+  background: linear-gradient(135deg, #1a4731, #2d6a4f);
+  padding: 18px 20px; text-align: center;
+  border-bottom: 2px solid #40916c;
+}
+.header h1 { font-size: 1.4rem; font-weight: 700; color: #fff; }
+.header p { font-size: 0.78rem; color: #95d5b2; margin-top: 3px; }
+
+.container { max-width: 920px; margin: 0 auto; padding: 16px; }
+
+.card { background: #161b22; border-radius: 12px; padding: 18px; margin-bottom: 16px; border: 1px solid #30363d; }
+.card-title { font-size: 0.8rem; font-weight: 700; color: #8b949e; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+
+textarea {
+  width: 100%; background: #0d1117; border: 1px solid #30363d; border-radius: 8px;
+  color: #e6edf3; padding: 12px; font-size: 0.85rem; resize: vertical;
+  min-height: 220px; font-family: inherit; line-height: 1.5;
+}
+textarea:focus { outline: none; border-color: #40916c; }
+
+.btn-analyze {
+  width: 100%; padding: 13px; border-radius: 10px; border: none;
+  background: linear-gradient(135deg, #2d6a4f, #40916c);
+  color: white; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 12px;
+  transition: all 0.2s;
+}
+.btn-analyze:hover { opacity: 0.9; transform: translateY(-1px); }
+
+.zone-green  { background: linear-gradient(90deg,#0d2b1a,#0d1117); border-left: 3px solid #22c55e; }
+.zone-yellow { background: linear-gradient(90deg,#2b2200,#0d1117); border-left: 3px solid #eab308; }
+.zone-orange { background: linear-gradient(90deg,#2b1500,#0d1117); border-left: 3px solid #f97316; }
+.zone-red    { background: linear-gradient(90deg,#2b0a0a,#0d1117); border-left: 3px solid #ef4444; }
+
+.lb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media(max-width:640px){ .lb-grid { grid-template-columns: 1fr; } }
+
+.lb-section { background: #0d1117; border-radius: 10px; overflow: hidden; border: 1px solid #21262d; }
+.lb-section-title { padding: 10px 12px; font-size: 0.75rem; font-weight: 700; color: #8b949e; text-transform: uppercase; background: #161b22; border-bottom: 1px solid #21262d; }
+.lb-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #21262d; font-size: 0.82rem; }
+.lb-row:last-child { border-bottom: none; }
+.lb-rank { font-size: 0.95rem; min-width: 22px; }
+.lb-name { flex: 1; font-weight: 600; font-size: 0.82rem; }
+.lb-hq { font-size: 0.68rem; color: #8b949e; }
+.lb-val { font-weight: 700; font-size: 0.88rem; text-align: right; white-space: nowrap; }
+.lb-zone-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+.zone-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media(max-width:600px){ .zone-grid { grid-template-columns: 1fr; } }
+.zone-card { border-radius: 10px; padding: 14px; border: 1px solid #21262d; }
+.zone-card-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.zone-card-green  { background:#0d1f14; border-color:#166534; }
+.zone-card-yellow { background:#1c1500; border-color:#713f12; }
+.zone-card-orange { background:#1c0e00; border-color:#7c2d12; }
+.zone-card-red    { background:#1c0505; border-color:#7f1d1d; }
+.zone-dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+.dot-green{background:#22c55e;} .dot-yellow{background:#eab308;} .dot-orange{background:#f97316;} .dot-red{background:#ef4444;}
+
+.stat-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.stat-box { flex:1; min-width:80px; background:#0d1117; border:1px solid #21262d; border-radius:9px; padding:10px 12px; text-align:center; }
+.stat-box .sv { font-size:1.2rem; font-weight:700; color:#40916c; }
+.stat-box .sl { font-size:0.7rem; color:#8b949e; margin-top:2px; }
+
+.tabs { display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; }
+.tab { padding:7px 14px; border-radius:7px; border:1px solid #30363d; background:transparent; color:#8b949e; cursor:pointer; font-size:0.8rem; font-weight:600; transition:all 0.2s; }
+.tab.active { background:#2d6a4f; color:#95d5b2; border-color:#40916c; }
+.message-box { background:#0d1117; border:1px solid #30363d; border-radius:9px; padding:14px; font-size:0.87rem; line-height:1.75; color:#e6edf3; white-space:pre-wrap; min-height:80px; }
+.btn-copy { margin-top:10px; padding:8px 18px; border-radius:7px; border:1px solid #40916c; background:#1a4731; color:#95d5b2; font-size:0.82rem; font-weight:600; cursor:pointer; }
+.btn-copy:hover { background:#40916c; color:white; }
+
+.loading { display:flex; align-items:center; gap:10px; color:#40916c; font-size:0.9rem; padding:20px; justify-content:center; }
+.spinner { width:20px; height:20px; border:2px solid #21262d; border-top-color:#40916c; border-radius:50%; animation:spin 0.7s linear infinite; }
+@keyframes spin { to{transform:rotate(360deg);} }
+.hidden { display:none; }
+.fade-in { animation:fadeIn 0.4s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:translateY(0);} }
+.section-note { font-size:0.75rem; color:#8b949e; margin-top:6px; }
+.btn-reset { width:100%; padding:11px; border-radius:10px; border:1px solid #30363d; background:transparent; color:#8b949e; font-size:0.9rem; cursor:pointer; margin-top:8px; }
+.btn-reset:hover { border-color:#ef4444; color:#ef4444; }
+.btn-cumulative { width:100%; padding:13px; border-radius:10px; border:1px solid #40916c; background:linear-gradient(135deg,#1a4731,#2d6a4f); color:white; font-size:0.95rem; font-weight:700; cursor:pointer; margin-top:10px; transition:all 0.2s; }
+.btn-cumulative:hover { opacity:0.9; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🟢 FDC POB Analyzer</h1>
+  <p>POB Count · NRV Value · R5 · Vitcofol 1ml · 4-Zone Ranking</p>
+</div>
+
+<div class="container">
+
+  <div class="card" id="inputSection">
+    <div class="card-title">📥 Paste WhatsApp Group Messages</div>
+    <textarea id="msgInput" placeholder="Paste messages directly from WhatsApp group...
+
+[23/03, 11:22 am] Fdc Int Bharuch TM OMPRAKASH bharti: INPUT DISTRIBUTION
+DR PRASHANT SHAH
+GOT POB.
+ZIPOD O TAB. 5 BOX
+
+[23/03, 11:38 am] Fdc TM Anand Pratik Patel: Dr Harshad Vyas pob
+Vitcofol syrup - 5 bottel
+Vitcofol 10 ml vial - 3 unit
+
+Each Doctor / Medical name = 1 POB automatically"></textarea>
+    <p class="section-note">💡 Dr./Medical name = 1 POB | Units count separately | Zone: 🟢 Top → 🔴 Bottom</p>
+    <button class="btn-analyze" onclick="analyze()">⚡ Analyze POB Data</button>
+  </div>
+
+  <div class="card hidden" id="loadingCard">
+    <div class="loading"><div class="spinner"></div> Parsing messages & calculating zones...</div>
+  </div>
+
+  <div id="resultsSection" class="hidden fade-in">
+
+    <div class="card">
+      <div class="card-title">📊 Today's Team Summary</div>
+      <div class="stat-row" id="statRow"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏆 4 Leaderboards — Zone Ranked</div>
+      <div style="font-size:0.75rem;color:#8b949e;margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <span>Zone: </span>
+        <span style="color:#22c55e">🟢 Top 25%</span>
+        <span style="color:#eab308">🟡 Next 25%</span>
+        <span style="color:#f97316">🟠 Next 25%</span>
+        <span style="color:#ef4444">🔴 Bottom 25%</span>
+      </div>
+      <div class="lb-grid" id="lbGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎯 Zone Summary — Overall NRV Value</div>
+      <div class="zone-grid" id="zoneGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">💬 WhatsApp Message — Ready to Send</div>
+      <div class="tabs">
+        <button class="tab active" onclick="showMsg('today')" id="tabToday">📅 Today's Update</button>
+        <button class="tab" onclick="showMsg('zone')" id="tabZone">🎯 Zone Message</button>
+        <button class="tab" onclick="showMsg('brands')" id="tabBrands">⭐ Brand Race</button>
+        <button class="tab" onclick="showMsg('cumulative')" id="tabCumulative">📈 Cumulative</button>
+      </div>
+      <div class="message-box" id="messageBox">Generating...</div>
+      <button class="btn-copy" onclick="copyMsg()">📋 Copy Message</button>
+    </div>
+
+    <button class="btn-cumulative" onclick="addToCumulative()">➕ Add to Cumulative (2nd Update of Day)</button>
+    <button class="btn-reset" onclick="resetAll()">🔄 New Day — Reset All</button>
+
+  </div>
+</div>
+
+<script>
+// ── TEAM ──────────────────────────────────────────────────────────────────────
+const TEAM = [
+  { name:"Rajan Parekh",      role:"TM", hq:"Nadiad",          keys:["rajan","parekh","nadiad"] },
+  { name:"Bhochu Anas",        role:"TM", hq:"Godhra",          keys:["bhochu","anas","godhra"] },
+  { name:"Pratik Patel",       role:"TM", hq:"Anand",           keys:["pratik","anand"] },
+  { name:"Akilhusen Ladaman",  role:"TM", hq:"Vadodara-2",      keys:["ladaman","akilhusen","akilhu","vadodara-2","vadodara2","baroda2","baroda 2"] },
+  { name:"Javid Memon",        role:"TM", hq:"Vadodara-1",      keys:["javid","memon","vadodara-1","vadodara1","baroda1","baroda 1"] },
+  { name:"Dayma Chiragahmad",  role:"DM", hq:"Vadodara",        keys:["dayma","chirag","vadodara","baroda"] },
+  { name:"Katariya Sagar",     role:"TM", hq:"Valsad",          keys:["katariya","sagar","valsad"] },
+  { name:"Mahendra Kumavat",   role:"TM", hq:"Navsari",         keys:["mahendra","kumavat","navsari"] },
+  { name:"Yash Patil",         role:"TM", hq:"Surat-Rander-3",  keys:["yash","patil","rander 3","rander-3","rander3"] },
+  { name:"Chandra Mani Jr",    role:"TM", hq:"Surat-Rander-2",  keys:["rander 2","rander-2","rander2"] },
+  { name:"Raghavendra Ojha",   role:"TM", hq:"Surat-Rander-1",  keys:["raghavendra","ojha","rander 1","rander-1","rander1"] },
+  { name:"Raveesh Shukla",     role:"DM", hq:"Surat-Rander",    keys:["raveesh","rvs"] },
+  { name:"Om Prakash Bharati", role:"TM", hq:"Bharuch",         keys:["omprakash","om prakash","om","bharati","bharuch"] },
+  { name:"Chetan Jadhav",      role:"TM", hq:"Bardoli",         keys:["chetan","jadhav","bardoli"] },
+  { name:"Shravan Shukla",     role:"TM", hq:"Surat-Varacha-2", keys:["shravan","shukla","varacha 2","varacha-2","varacha2"] },
+  { name:"Jayesh Mer",         role:"TM", hq:"Surat-Varacha-1", keys:["jayesh","mer","varacha 1","varacha-1","varacha1"] },
+  { name:"Chandra Mani",       role:"DM", hq:"Surat-Varacha",   keys:["chandramani","chandra mani","varacha"] },
+  { name:"Hemang Kapadia",     role:"RM", hq:"Surat",           keys:["hemang","kapadia"] },
+];
+
+const NRV = {
+  "1 AL 5MG":24.50,"1 AL 10MG":65.31,"1 AL SYRUP":32.67,"1 AL M TAB":77.79,"1 AL M SYRUP":64.15,
+  "CINZAN 25 DT":35.49,"CINZAN 75 DT":60.65,"CINZAN PLUS":60.71,
+  "K-TRIP FORTE TAB":94.90,"MOISOL EYE DROPS":37.31,
+  "PYRIMON DF":70.00,"PYRIMON-D":23.24,"R5":25.71,
+  "VITCOBIN SYRUP":100.04,"VITCOBIN TAB":60.35,
+  "VITCOFOL INJ 1ML":6.79,"VITCOFOL INJ 10ML":67.89,
+  "VITCOFOL ORAL SUSP":115.11,"VITCOFOL-C INJ":13.49,"VITCOFOL ORAL DROPS":28.29,
+  "VITCOFOL SYRUP":100.04,
+  "ZIPOD 200 TAB":128.35,"ZIPOD 100 DT":103.44,"ZIPOD 50 DT":55.22,
+  "ZIPOD 50 DS":70.00,"ZIPOD 100 DS":117.39,"ZIPOD-O TAB":140.72,
+  "ZIPOD CV 200 TAB":240.33,"ZIPOD CV 100 DT":122.89,
+  "ZIPOD CV 50 DS":77.79,"ZIPOD CV 50 DT":73.54,
+  "ZO 100 DT":32.27,"ZO 200MG":60.07,"ZO 50 SUSP":55.16,
+};
+
+const ALIASES = {
+  "VITCOFOL 1ML":"VITCOFOL INJ 1ML","VITCOFOL INJ":"VITCOFOL INJ 1ML",
+  "INJ VITCOFOL 1ML":"VITCOFOL INJ 1ML","INJ VITCOFOL":"VITCOFOL INJ 1ML",
+  "VITCOFOL C":"VITCOFOL-C INJ","VITCOFOL C INJ":"VITCOFOL-C INJ",
+  "INJ VITCOFOL C":"VITCOFOL-C INJ","VITCOFOL-C":"VITCOFOL-C INJ",
+  "VITCOFOL 10ML":"VITCOFOL INJ 10ML","VITCOFOL 10 ML":"VITCOFOL INJ 10ML",
+  "VITCOFOL VIAL":"VITCOFOL INJ 10ML","VITCOFOL 10ML VIAL":"VITCOFOL INJ 10ML",
+  "TAB VITCOBIN":"VITCOBIN TAB","VITCOBIN":"VITCOBIN TAB",
+  "R 5":"R5","ZIPOD-O":"ZIPOD-O TAB","ZIPOD O TAB":"ZIPOD-O TAB","ZIPOD O":"ZIPOD-O TAB",
+};
+
+function matchTM(raw) {
+  const s = raw.toLowerCase();
+  for (const tm of TEAM) {
+    if (tm.keys.some(k => s.includes(k))) return tm.name;
+  }
+  const parts = raw.trim().split(/\s+/);
+  const skip = new Set(['fdc','tm','int','dm','rm','dpharm','aimil','select','bharti','the','got','pob','today']);
+  for (let i = parts.length-1; i >= 0; i--) {
+    const w = parts[i];
+    if (w.length > 2 && !skip.has(w.toLowerCase()) && isNaN(w))
+      return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+  }
+  return raw.trim();
+}
+
+function getHQ(name) { return TEAM.find(t=>t.name===name)?.hq||''; }
+
+function normProduct(raw) {
+  let u = raw.toUpperCase().trim();
+  u = u.replace(/^(TAB[-\s]?|INJ[-\s]?|SYR[-\s]?|SYRUP[-\s]?|DROP[-\s]?|SUSP[-\s]?)/,'').trim();
+  if (ALIASES[u]) return ALIASES[u];
+  for (const [a,c] of Object.entries(ALIASES)) if (u.includes(a)||a.includes(u)) return c;
+  for (const k of Object.keys(NRV)) if (u===k||u.includes(k)||k.includes(u)) return k;
+  return u;
+}
+
+// Is this line a counter/doctor name?
+function isCounter(line) {
+  const l = line.trim();
+  if (!l || l.length < 3 || l.length > 65) return false;
+  if (/\d/.test(l) && /(unit|box|strip|bottle|vial|amp|ml|mg)/i.test(l)) return false;
+  if (/^\d/.test(l)) return false;
+  const skipPhrases = ['got pob','today','input distribution','telephonic','new conversion','got telephonic'];
+  if (skipPhrases.some(s=>l.toLowerCase().includes(s))) return false;
+  if (/^(dr\.?\s|dr\s|m\/s\s|medical |chemist |pharmacy |ap |a\.p\.|clinic)/i.test(l)) return true;
+  const alphaRatio = (l.match(/[a-zA-Z\s]/g)||[]).length / l.length;
+  if (alphaRatio > 0.85 && l.length > 4 && /[A-Z]/.test(l)) return true;
+  return false;
+}
+
+function toUnits(qty, word) {
+  // 1 box or strip = 10 units; bottles/vials/amps = 1 unit each
+  const w = (word||'').toLowerCase();
+  if (['box','boxes','strip','strips','pack','pkt'].includes(w)) return qty * 10;
+  return qty;
+}
+
+function parseProductLine(line) {
+  const m = line.match(/^(.+?)[-\u2013\s]+(\d+(?:\.\d+)?)\s*(unit|units|box|boxes|strip|strips|bottle|bottles|vial|vials|amp|amps|inj|pcs|tab|pack|pkt)?\.?\s*$/i);
+  if (m) {
+    const pk = normProduct(m[1].trim());
+    const rawQty = parseFloat(m[2]);
+    const units = toUnits(rawQty, m[3]);
+    if (units && pk.length > 1 && NRV[pk] !== undefined) return { pk, units };
+  }
+  // Try reverse: "5 box ProductName"
+  const m2 = line.match(/^(\d+)\s*(unit|units|box|boxes|strip|strips|bottle|bottles|vial|vials|amp|amps|pack|pkt)?\s+(.+)/i);
+  if (m2) {
+    const pk = normProduct(m2[3].trim());
+    const rawQty = parseFloat(m2[1]);
+    const units = toUnits(rawQty, m2[2]);
+    if (units && NRV[pk] !== undefined) return { pk, units };
+  }
+  return null;
+}
+
+function parseMessages(raw) {
+  const tmData = {};
+  const lines = raw.split('\n');
+  let currentTM = null;
+  let currentCounter = null;
+  let pendingProds = [];
+
+  function flushCounter() {
+    if (!currentTM || !currentCounter || pendingProds.length === 0) return;
+    if (!tmData[currentTM]) tmData[currentTM] = { pobs:0, totalUnits:0, totalNRV:0, r5Units:0, vitcofolUnits:0, products:{} };
+    tmData[currentTM].pobs++;
+    pendingProds.forEach(({pk,units}) => {
+      if (!tmData[currentTM].products[pk]) tmData[currentTM].products[pk] = { units:0, nrv:NRV[pk]||0 };
+      tmData[currentTM].products[pk].units += units;
+      tmData[currentTM].totalUnits += units;
+      tmData[currentTM].totalNRV += units * (NRV[pk]||0);
+      if (pk==='R5') tmData[currentTM].r5Units += units;
+      if (pk==='VITCOFOL INJ 1ML') tmData[currentTM].vitcofolUnits += units;
+    });
+    currentCounter = null;
+    pendingProds = [];
+  }
+
+  lines.forEach(line => {
+    line = line.trim();
+    if (!line) return;
+
+    const senderMatch = line.match(/^(?:\[[\d\/,:\s apmAPM]+\]\s*)?([^:]{4,60}):\s*(.*)$/);
+    if (senderMatch && /fdc|tm|int|bharuch|surat|anand|baroda|bardoli|rander|varacha|nadiad|godhra|navsari|valsad/i.test(senderMatch[1])) {
+      flushCounter();
+      currentTM = matchTM(senderMatch[1]);
+      currentCounter = null;
+      pendingProds = [];
+      const rest = senderMatch[2].trim();
+      if (rest && isCounter(rest)) { currentCounter = rest; return; }
+      if (rest) {
+        const p = parseProductLine(rest);
+        if (p) { if (!currentCounter) currentCounter='[POB]'; pendingProds.push(p); }
+      }
+      return;
+    }
+
+    if (!currentTM) return;
+
+    if (isCounter(line)) {
+      flushCounter();
+      currentCounter = line;
+      return;
+    }
+
+    const p = parseProductLine(line);
+    if (p) {
+      if (!currentCounter) currentCounter = `[POB ${(tmData[currentTM]?.pobs||0)+1}]`;
+      pendingProds.push(p);
+    }
+  });
+
+  flushCounter();
+  return tmData;
+}
+
+// ── ZONES ─────────────────────────────────────────────────────────────────────
+function getZone(rank, total) {
+  const pct = rank / total;
+  if (pct <= 0.25) return 'green';
+  if (pct <= 0.50) return 'yellow';
+  if (pct <= 0.75) return 'orange';
+  return 'red';
+}
+
+const ZONE_COLOR = { green:'#22c55e', yellow:'#eab308', orange:'#f97316', red:'#ef4444' };
+const RANK_EMOJI = ['🥇','🥈','🥉','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟'];
+
+function buildLeaderboard(sorted, valFn, titleLabel) {
+  const n = sorted.length;
+  const rows = sorted.map(([name,d], i) => {
+    const z = getZone(i+1, n);
+    const c = ZONE_COLOR[z];
+    const hq = getHQ(name);
+    return `<div class="lb-row zone-${z}">
+      <span class="lb-rank">${RANK_EMOJI[i]||i+1}</span>
+      <span class="lb-zone-dot" style="background:${c}"></span>
+      <span class="lb-name">${name}<br><span class="lb-hq">${hq}</span></span>
+      <span class="lb-val" style="color:${c}">${valFn(d)}</span>
+    </div>`;
+  }).join('');
+  return `<div class="lb-section"><div class="lb-section-title">${titleLabel}</div>${rows}</div>`;
+}
+
+function renderAll(tmData) {
+  const entries = Object.entries(tmData);
+  const totalPobs   = entries.reduce((s,[,d])=>s+d.pobs,0);
+  const totalUnits  = entries.reduce((s,[,d])=>s+d.totalUnits,0);
+  const totalNRV    = entries.reduce((s,[,d])=>s+d.totalNRV,0);
+  const totalR5     = entries.reduce((s,[,d])=>s+d.r5Units,0);
+  const totalVit    = entries.reduce((s,[,d])=>s+d.vitcofolUnits,0);
+
+  document.getElementById('statRow').innerHTML = `
+    <div class="stat-box"><div class="sv">${entries.length}</div><div class="sl">👥 Active TMs</div></div>
+    <div class="stat-box"><div class="sv">${totalPobs}</div><div class="sl">📋 Total POBs</div></div>
+    <div class="stat-box"><div class="sv">${totalUnits}</div><div class="sl">🔢 Total Units</div></div>
+    <div class="stat-box"><div class="sv">₹${Math.round(totalNRV).toLocaleString()}</div><div class="sl">💰 NRV Value</div></div>
+    <div class="stat-box"><div class="sv">${totalR5}</div><div class="sl">💧 R5 Units</div></div>
+    <div class="stat-box"><div class="sv">${totalVit}</div><div class="sl">💉 Vitcofol 1ml</div></div>
+  `;
+
+  const byNRV   = [...entries].sort((a,b)=>b[1].totalNRV-a[1].totalNRV);
+  const byPOBs  = [...entries].sort((a,b)=>b[1].pobs-a[1].pobs);
+  const byR5    = [...entries].sort((a,b)=>b[1].r5Units-a[1].r5Units);
+  const byVit   = [...entries].sort((a,b)=>b[1].vitcofolUnits-a[1].vitcofolUnits);
+
+  document.getElementById('lbGrid').innerHTML =
+    buildLeaderboard(byNRV,  d=>`₹${Math.round(d.totalNRV).toLocaleString()}`, '💰 NRV Value') +
+    buildLeaderboard(byPOBs, d=>`${d.pobs} POBs`, '📋 Number of POBs') +
+    buildLeaderboard(byR5,   d=>`${d.r5Units} units`, '💧 R5 Units') +
+    buildLeaderboard(byVit,  d=>`${d.vitcofolUnits} units`, '💉 Vitcofol 1ml Units');
+
+  // Zone summary
+  const n = byNRV.length;
+  const zones = { green:[], yellow:[], orange:[], red:[] };
+  byNRV.forEach(([name,d],i) => zones[getZone(i+1,n)].push({ name, d }));
+
+  const zConf = [
+    { key:'green',  cls:'zone-card-green',  dot:'dot-green',  label:'🟢 Green — Top Performers' },
+    { key:'yellow', cls:'zone-card-yellow', dot:'dot-yellow', label:'🟡 Yellow Zone' },
+    { key:'orange', cls:'zone-card-orange', dot:'dot-orange', label:'🟠 Orange Zone' },
+    { key:'red',    cls:'zone-card-red',    dot:'dot-red',    label:'🔴 Red — Needs Push' },
+  ];
+  document.getElementById('zoneGrid').innerHTML = zConf.map(({key,cls,dot,label}) => {
+    const tms = zones[key];
+    const rows = tms.length
+      ? tms.map(({name,d}) => `
+          <div style="padding:6px 0;border-bottom:1px solid #ffffff08">
+            <div style="font-weight:600;font-size:0.82rem">${name} <span style="font-size:0.68rem;color:#8b949e">${getHQ(name)}</span></div>
+            <div style="font-size:0.73rem;color:#8b949e;margin-top:2px">${d.pobs} POBs · ${d.totalUnits} units · ₹${Math.round(d.totalNRV).toLocaleString()}</div>
+          </div>`).join('')
+      : '<div style="color:#8b949e;font-size:0.78rem;padding:6px 0">No TMs in this zone</div>';
+    return `<div class="zone-card ${cls}"><div class="zone-card-title"><span class="zone-dot ${dot}"></span>${label}</div>${rows}</div>`;
+  }).join('');
+
+  return { byNRV, byPOBs, byR5, byVit, totalNRV, totalPobs };
+}
+
+// ── MESSAGES ──────────────────────────────────────────────────────────────────
+async function generateMessages(tmData, isCumulative) {
+  const { byNRV, byPOBs, byR5, byVit, totalNRV, totalPobs } = renderAll(tmData);
+  const n = byNRV.length;
+
+  const lbNRV  = byNRV.map(([nm,d],i)=>`${getZone(i+1,n)==='green'?'🟢':getZone(i+1,n)==='yellow'?'🟡':getZone(i+1,n)==='orange'?'🟠':'🔴'} ${i+1}. ${nm} (${getHQ(nm)}) — ₹${Math.round(d.totalNRV).toLocaleString()}`).join('\n');
+  const lbPOBs = byPOBs.map(([nm,d],i)=>`${i+1}. ${nm} — ${d.pobs} POBs`).join('\n');
+  const lbR5   = byR5.map(([nm,d],i)=>`${i+1}. ${nm} — ${d.r5Units} units`).join('\n');
+  const lbVit  = byVit.map(([nm,d],i)=>`${i+1}. ${nm} — ${d.vitcofolUnits} units`).join('\n');
+
+  const prompt = `You are an ASM at FDC Pharmaceuticals Gujarat. Send a WhatsApp group message to your MR team.
+
+Date: ${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}
+${isCumulative?'(CUMULATIVE — 2nd update of day)':'(FIRST UPDATE)'}
+
+NRV VALUE RANKING (zone colored):
+${lbNRV}
+Team Total NRV: ₹${Math.round(totalNRV).toLocaleString()}
+
+POBs COUNT (each doctor/counter = 1 POB):
+${lbPOBs}
+Total POBs: ${totalPobs}
+
+R5 UNITS:
+${lbR5}
+
+VITCOFOL INJ 1ML UNITS:
+${lbVit}
+
+Zones: 🟢 Top 25% | 🟡 Next 25% | 🟠 Next 25% | 🔴 Bottom 25%
+
+Write 4 short WhatsApp messages (max 200 words each, use emojis, mix professional + energetic + friendly):
+
+1. TODAY_MSG: Full team update. Show NRV leaderboard with zones. Praise 🟢 green zone. Gently push 🔴 red zone. End with motivation.
+
+2. ZONE_MSG: Zone announcement style. Who is in which zone. Make it feel like a game leaderboard. Urgency for lower zones to climb up today.
+
+3. BRAND_MSG: Brand race only. Show R5 ranking + Vitcofol 1ml ranking. Name who hasn't booked these yet. Create friendly competition.
+
+4. CUMULATIVE_MSG: ${isCumulative?'Full day cumulative update. Show how team built up. Push for more.':'Push message — morning session done, now push for afternoon. Motivate to add more POBs.'} 
+
+Format EXACTLY:
+===TODAY_MSG===
+[message]
+===ZONE_MSG===
+[message]
+===BRAND_MSG===
+[message]
+===CUMULATIVE_MSG===
+[message]`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({ model:"claude-sonnet-4-20250514", max_tokens:1500, messages:[{role:"user",content:prompt}] })
+    });
+    const data = await res.json();
+    const text = data.content.map(i=>i.text||'').join('');
+    window._msgs = {
+      today:      (text.match(/===TODAY_MSG===\s*([\s\S]*?)===ZONE_MSG===/)||[])[1]?.trim() || text,
+      zone:       (text.match(/===ZONE_MSG===\s*([\s\S]*?)===BRAND_MSG===/)||[])[1]?.trim() || text,
+      brands:     (text.match(/===BRAND_MSG===\s*([\s\S]*?)===CUMULATIVE_MSG===/)||[])[1]?.trim() || text,
+      cumulative: (text.match(/===CUMULATIVE_MSG===\s*([\s\S]*?)$/)||[])[1]?.trim() || text,
+    };
+  } catch(e) {
+    window._msgs = {
+      today:`📊 POB Update\n\n${lbNRV}\n\nTotal: ${totalPobs} POBs | ₹${Math.round(totalNRV).toLocaleString()}\n\n💪 Keep pushing!`,
+      zone:`🎯 Zone Update\n\n${lbNRV}`,
+      brands:`⭐ Brand Race\n\nR5:\n${lbR5}\n\nVitcofol 1ml:\n${lbVit}`,
+      cumulative:`📈 Cumulative\n\nTotal POBs: ${totalPobs} | NRV: ₹${Math.round(totalNRV).toLocaleString()}`,
+    };
+  }
+  showMsg('today');
+}
+
+function showMsg(type) {
+  document.getElementById('messageBox').textContent = window._msgs?.[type]||'Generating...';
+  ['today','zone','brands','cumulative'].forEach(t => {
+    const cap = t.charAt(0).toUpperCase()+t.slice(1);
+    document.getElementById(`tab${cap}`).classList.toggle('active', t===type);
+  });
+}
+
+function copyMsg() {
+  navigator.clipboard.writeText(document.getElementById('messageBox').textContent).then(()=>{
+    const b=document.querySelector('.btn-copy');
+    b.textContent='✅ Copied!';
+    setTimeout(()=>b.textContent='📋 Copy Message',2000);
+  });
+}
+
+let cumulativeData = {};
+let todayData = null;
+
+function mergeData(base, newD) {
+  const r = JSON.parse(JSON.stringify(base));
+  Object.entries(newD).forEach(([tm,d])=>{
+    if (!r[tm]) r[tm]={ pobs:0,totalUnits:0,totalNRV:0,r5Units:0,vitcofolUnits:0,products:{} };
+    r[tm].pobs+=d.pobs; r[tm].totalUnits+=d.totalUnits;
+    r[tm].totalNRV+=d.totalNRV; r[tm].r5Units+=d.r5Units; r[tm].vitcofolUnits+=d.vitcofolUnits;
+    Object.entries(d.products).forEach(([p,v])=>{
+      if (!r[tm].products[p]) r[tm].products[p]={units:0,nrv:v.nrv};
+      r[tm].products[p].units+=v.units;
+    });
+  });
+  return r;
+}
+
+async function analyze() {
+  const raw = document.getElementById('msgInput').value.trim();
+  if (!raw) { alert('Please paste WhatsApp messages!'); return; }
+  document.getElementById('inputSection').classList.add('hidden');
+  document.getElementById('loadingCard').classList.remove('hidden');
+  const tmData = parseMessages(raw);
+  if (Object.keys(tmData).length===0) {
+    document.getElementById('loadingCard').classList.add('hidden');
+    document.getElementById('inputSection').classList.remove('hidden');
+    alert('Could not detect TM data.\n\nMake sure:\n1. Sender name has FDC/TM/city keyword\n2. Doctor/Medical name is on its own line\n3. Product + number on next line');
+    return;
+  }
+  todayData = tmData;
+  renderAll(tmData);
+  await generateMessages(tmData, false);
+  document.getElementById('loadingCard').classList.add('hidden');
+  document.getElementById('resultsSection').classList.remove('hidden');
+}
+
+async function addToCumulative() {
+  if (!todayData) return;
+  cumulativeData = mergeData(cumulativeData, todayData);
+  renderAll(cumulativeData);
+  await generateMessages(cumulativeData, true);
+  alert('✅ Added to cumulative! Messages updated.');
+}
+
+function resetAll() {
+  if (!confirm('Reset everything including cumulative data?')) return;
+  cumulativeData = {}; todayData = null; window._msgs = {};
+  document.getElementById('resultsSection').classList.add('hidden');
+  document.getElementById('inputSection').classList.remove('hidden');
+  document.getElementById('msgInput').value = '';
+}
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(r => console.log('SW registered'))
+      .catch(e => console.log('SW error', e));
+  });
+}
+</script>
+</body>
+</html>
